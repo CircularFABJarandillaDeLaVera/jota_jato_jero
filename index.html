@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Jota Jato Hero Jiro</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <canvas id="game" width="980" height="680" role="img" aria-label="Jota Jato Hero Jiro"></canvas>
+      <section class="controls" aria-label="Controles">
+        <button id="playBtn" class="primary" type="button">Práctica</button>
+        <button id="arcadeBtn" class="primary" type="button">Arcade</button>
+        <button id="recordBtn" type="button">Grabar</button>
+        <button id="stopBtn" class="danger" type="button">Menú</button>
+        <label>
+          Cancion
+          <select id="songSelect">
+            <option value="Assets/verdolaga.wav" data-chart="Assets/chart_verdolaga.json">verdolaga</option>
+            <option value="Assets/redoble.wav" data-chart="Assets/chart_redoble.json">redoble</option>
+            <option value="Assets/gatojotas.wav" data-chart="Assets/chart_gatojotas.json">gatojotas</option>
+          </select>
+        </label>
+        <button id="downloadChartBtn" type="button" disabled>Descargar chart</button>
+      </section>
+      <p id="statusText" class="sr-only" aria-live="polite">Menu principal con logos CF y JT</p>
+    </main>
+    <script src="game.js"></script>
+  </body>
+</html>

@@ -1,0 +1,164 @@
+:root {
+  color-scheme: light;
+  --paper: #fafafa;
+  --ink: #1e1e28;
+  --muted: #666678;
+  --accent: #dc1e5a;
+  --accent-dark: #b40f3c;
+  --track: #282837;
+  --lane: #373748;
+  --gold: #ffc81e;
+  --ok: #3cb4ff;
+  --bad: #ff3c3c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #ececf2;
+  color: var(--ink);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.shell {
+  min-height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px;
+}
+
+canvas {
+  width: min(100%, calc((100vh - 92px) * 1.441));
+  max-width: 1180px;
+  aspect-ratio: 980 / 680;
+  align-self: center;
+  justify-self: center;
+  display: block;
+  background: var(--paper);
+  border: 1px solid #d5d5df;
+  box-shadow: 0 16px 40px rgba(20, 20, 35, 0.18);
+}
+
+.controls {
+  min-height: 62px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid #d8d8e4;
+}
+
+button,
+select {
+  height: 38px;
+  border: 1px solid #c7c7d4;
+  background: #ffffff;
+  color: var(--ink);
+  border-radius: 6px;
+  font: inherit;
+}
+
+button {
+  min-width: 88px;
+  padding: 0 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms ease;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+button.danger {
+  border-color: #d9b2b2;
+  color: #8b2f2f;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+button:focus-visible,
+select:focus-visible {
+  outline: 3px solid rgba(220, 30, 90, 0.28);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+select {
+  max-width: min(44vw, 260px);
+  padding: 0 8px;
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 6px;
+    gap: 6px;
+  }
+
+  canvas {
+    width: 100%;
+  }
+
+  .controls {
+    justify-content: stretch;
+  }
+
+  button,
+  label {
+    flex: 1 1 42%;
+  }
+
+  button {
+    min-width: 0;
+  }
+
+  select {
+    min-width: 0;
+    width: 100%;
+  }
+}
