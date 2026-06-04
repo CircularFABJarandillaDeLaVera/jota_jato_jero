@@ -282,8 +282,21 @@ const estado = {
   carrilSprite: null,
   spritePulsadoEn: 0,
   mensaje: "",
-  mensajeHasta: 0
+  mensajeHasta: 0,
+  countdownInicio: 0,
+  countdownModoPost: null
 };
+
+/**
+ * Detecta si se ejecuta desde dispositivo móvil.
+ * Entrada: ninguna.
+ * Salida: boolean; true si es móvil, false si es PC/tablet.
+ */
+function esMobile() {
+  const userAgent = navigator.userAgent || navigator.vendor || window.opera;
+  const regexMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i;
+  return regexMobile.test(userAgent.toLowerCase());
+}
 
 /**
  * Carga una imagen y resuelve siempre, devolviendo null si falla.
@@ -518,12 +531,15 @@ function lanzarJuego() {
   if (estado.modo !== "play-ready") return;
   reiniciarEstadoPartida();
   estado.notas = estado.notas.map((note) => ({ ...note }));
-  estado.modo = "play";
-  estado.inicioEnMs = performance.now();
+  estado.modo = "countdown";
+  estado.countdownInicio = performance.now();
+  estado.countdownModoPost = "play";
   ponerMensaje("");
   actualizarControles();
+  if (!esMobile() && !document.fullscreenElement) {
+    lienzo.requestFullscreen().catch(() => {});
+  }
   audio.currentTime = 0;
-  audio.play().catch(() => avisar("El navegador bloqueó el audio. Pulsa ESPACIO otra vez."));
 }
 
 /**
@@ -566,13 +582,16 @@ function seleccionarPersonajeGrabacion(character) {
 function lanzarGrabacion() {
   if (estado.modo !== "record-ready") return;
   reiniciarEstadoPartida();
-  estado.modo = "record";
+  estado.modo = "countdown";
+  estado.countdownInicio = performance.now();
+  estado.countdownModoPost = "record";
   estado.grabadas = [];
-  estado.inicioEnMs = performance.now();
   ponerMensaje("");
   actualizarControles();
+  if (!esMobile() && !document.fullscreenElement) {
+    lienzo.requestFullscreen().catch(() => {});
+  }
   audio.currentTime = 0;
-  audio.play().catch(() => avisar("El navegador bloqueó el audio. Pulsa ESPACIO otra vez."));
 }
 
 /**
@@ -741,6 +760,38 @@ function cancelarHold(lane, now) {
     registrarFallo(lane, now);
   } else {
     note.holdActive = false;
+  }
+}
+
+function presionarLane(lane) {
+  const now = tiempoJuego();
+  if (estado.teclas[lane]) return;
+  estado.teclas[lane] = true;
+  estado.inicioTecla[lane] = now;
+  estado.carrilSprite = lane;
+  estado.spritePulsadoEn = now;
+
+  if (estado.modo === "play") {
+    procesarPulsacion(lane, now);
+  } else if (estado.modo === "record") {
+    estado.grabadas.push({ t: now, lane, dur: 0 });
+    botonDescargarChart.disabled = false;
+  }
+}
+
+function soltarLane(lane) {
+  if (!estado.teclas[lane]) return;
+  estado.teclas[lane] = false;
+  const now = tiempoJuego();
+  if (estado.modo === "play") {
+    cancelarHold(lane, now);
+  } else if (estado.modo === "record") {
+    for (let i = estado.grabadas.length - 1; i >= 0; i -= 1) {
+      if (estado.grabadas[i].lane === lane) {
+        estado.grabadas[i].dur = Math.max(0, now - estado.grabadas[i].t);
+        break;
+      }
+    }
   }
 }
 
@@ -937,6 +988,21 @@ function dibujarFrame(now) {
     const nivel = nivelArcadeActual();
     const title = estado.tipoPartida === "arcade" && nivel ? `${nivel.nombre}: ${nivel.cancion}` : "PRACTICA";
     dibujarPanelEspera(title, "ESPACIO: empezar | ESC: menu");
+  } else if (estado.modo === "countdown") {
+    if (estado.countdownModoPost === "play") {
+      dibujarPersonajes(now / 1000);
+    } else {
+      dibujarEscenarioGrabacion();
+      dibujarPersonajeGrabacion(now / 1000);
+    }
+    const elapsed = (now - estado.countdownInicio) / 1000;
+    if (elapsed >= 3) {
+      estado.modo = estado.countdownModoPost;
+      estado.inicioEnMs = performance.now();
+      audio.play().catch(() => avisar("El navegador bloqueó el audio. Pulsa ESPACIO otra vez."));
+    } else {
+      dibujarCountdown(elapsed);
+    }
   } else if (estado.modo === "record-select") {
     dibujarEscenarioGrabacion();
     dibujarSeleccionPersonaje(now / 1000);
@@ -964,6 +1030,28 @@ function dibujarFrame(now) {
   dibujarLogosEsquina();
   dibujarMensaje(now);
   requestAnimationFrame(dibujarFrame);
+}
+
+/**
+ * Dibuja la cuenta atrás (3, 2, 1) antes de empezar.
+ * Entrada: tiempo transcurrido en segundos desde el inicio del countdown.
+ * Salida: void sobre el lienzo.
+ */
+function dibujarCountdown(elapsed) {
+  const numero = Math.max(1, Math.ceil(3 - elapsed));
+  contexto.fillStyle = "rgba(0, 0, 0, 0.3)";
+  contexto.fillRect(0, 0, ANCHO_BASE, ALTO_BASE);
+  
+  const escala = 1 + (1 - ((3 - elapsed) % 1)) * 0.5;
+  contexto.save();
+  contexto.translate(ANCHO_BASE / 2, ALTO_BASE / 2);
+  contexto.scale(escala, escala);
+  contexto.font = "bold 200px system-ui, sans-serif";
+  contexto.textAlign = "center";
+  contexto.textBaseline = "middle";
+  contexto.fillStyle = COLORES.accent;
+  contexto.fillText(numero, 0, 0);
+  contexto.restore();
 }
 
 /**
@@ -1581,6 +1669,7 @@ function dibujarMensaje(now) {
     dibujarLogosMenu();
     return;
   }
+  if (["play", "record"].includes(estado.modo)) return;
   if (!estado.mensaje) return;
   if (estado.mensajeHasta && now > estado.mensajeHasta) return;
   const y = 622;
@@ -1731,6 +1820,35 @@ lienzo.addEventListener("click", (event) => {
   );
   if (choice) seleccionarPersonajeGrabacion(choice.character);
 });
+
+const botonesTactiles = Array.from(document.querySelectorAll(".mobile-controls [data-lane]"));
+for (const boton of botonesTactiles) {
+  const lane = boton.dataset.lane;
+  boton.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    boton.classList.add("active");
+    presionarLane(lane);
+    boton.setPointerCapture(event.pointerId);
+  });
+  boton.addEventListener("pointerup", (event) => {
+    event.preventDefault();
+    boton.classList.remove("active");
+    soltarLane(lane);
+    boton.releasePointerCapture(event.pointerId);
+  });
+  boton.addEventListener("pointercancel", (event) => {
+    event.preventDefault();
+    boton.classList.remove("active");
+    soltarLane(lane);
+  });
+  boton.addEventListener("pointerleave", (event) => {
+    if (event.pressure > 0 || event.buttons === 0) return;
+    event.preventDefault();
+    boton.classList.remove("active");
+    soltarLane(lane);
+  });
+  boton.addEventListener("contextmenu", (event) => event.preventDefault());
+}
 
 // Entrada: clic en Jugar/Empezar. Salida: void; prepara o lanza la partida.
 botonJugar.addEventListener("click", () => {

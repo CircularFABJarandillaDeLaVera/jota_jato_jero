@@ -134,6 +134,31 @@ select {
   padding: 0 8px;
 }
 
+.mobile-controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.arrow-btn {
+  min-height: 54px;
+  border: 1px solid #c7c7d4;
+  border-radius: 10px;
+  background: #fafafa;
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 700;
+  touch-action: none;
+}
+
+.arrow-btn:active,
+.arrow-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
 @media (max-width: 640px) {
   .shell {
     padding: 6px;
